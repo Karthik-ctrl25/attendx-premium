@@ -413,6 +413,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const useClassTimetable = useCallback(async () => {
     if (userId) await replacePrivateTimetable(userId, []).catch(() => undefined);
+    setTimetable([]);
+    await db.replaceTimetable([]);
     // Flipping the flag re-runs the published-timetable sync effect.
     await patchMeta({ personalTimetable: false });
   }, [patchMeta, userId]);

@@ -112,7 +112,7 @@ export async function generateJson(options: {
 
   if (!response.ok) {
     const text = await response.text();
-    if (response.status === 429)
+    if (response.status === 429 || response.status === 503)
       throw new Error("AI is busy right now. Please try again shortly.");
     // Surface the provider's actual reason instead of a blanket
     // "not configured" — the key can be present but restricted or unbilled.
