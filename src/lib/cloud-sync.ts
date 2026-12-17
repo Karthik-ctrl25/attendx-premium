@@ -212,7 +212,7 @@ export async function pushPrivateData(userId: string, snap: CloudSnapshot) {
           status: h.action,
           ts: new Date(h.ts).toISOString(),
           marked_on: new Date(h.ts).toISOString().slice(0, 10),
-          payload: h as unknown as Json,
+          payload: h as unknown as NonNullable<Json>,
         })),
         { onConflict: "user_id,local_id" },
       ),
@@ -226,7 +226,7 @@ export async function pushPrivateData(userId: string, snap: CloudSnapshot) {
           local_id: i.id,
           ts: new Date(i.ts).toISOString(),
           fingerprint: String((i as { fileHash?: string }).fileHash ?? ""),
-          payload: i as unknown as Json,
+          payload: i as unknown as NonNullable<Json>,
         })),
         { onConflict: "user_id,local_id" },
       ),
@@ -434,3 +434,29 @@ export async function pullPublishedTimetable(scope: ClassScope): Promise<ClassSl
     .map(toSlot);
 }
 
+
+/**
+ * Replaces the student's own timetable rows. Upserting alone would leave
+ * deleted classes behind and resurrect them on the next hydration.
+ */
+export async function replacePrivateTimetable(userId: string, slots: ClassSlot[]) {
+  const { error } = await supabase.from("timetable_slots").delete().eq("user_id", userId);
+  if (error) throw error;
+  if (!slots.length) return;
+  const { error: insertError } = await supabase.from("timetable_slots").upsert(
+    slots.map((s) => ({
+      user_id: userId,
+      local_id: s.id,
+      day: s.day,
+      start_time: s.start,
+      end_time: s.end,
+      code: s.code,
+      name: s.name,
+      faculty: s.faculty ?? "",
+      room: s.room ?? "",
+      session: String(s.session ?? ""),
+    })),
+    { onConflict: "user_id,local_id" },
+  );
+  if (insertError) throw insertError;
+}

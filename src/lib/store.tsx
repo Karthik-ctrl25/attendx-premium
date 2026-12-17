@@ -18,6 +18,7 @@ import {
   pullPublishedTimetable,
   pushPrivateData,
   pushProfile,
+  replacePrivateTimetable,
   normalizeScope,
   normalizeUsn,
   scopeOf,
@@ -55,6 +56,10 @@ interface AppState {
   resetSubject: (code: string) => Promise<void>;
   removeSubject: (code: string) => Promise<void>;
   saveTimetable: (slots: ClassSlot[]) => Promise<void>;
+  /** Saves the student's own timetable; it then wins over the class one. */
+  savePersonalTimetable: (slots: ClassSlot[]) => Promise<void>;
+  /** Drops the student's own timetable and goes back to the class one. */
+  useClassTimetable: () => Promise<void>;
   completeSetup: (name: string) => Promise<void>;
   updateMeta: (patch: Partial<AppMeta>) => Promise<void>;
   exportBackup: () => BackupPayload;
@@ -153,7 +158,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
             await db.putSubjects(remote.subjects);
           }
           // Only a fallback — never allowed to clobber a published timetable.
-          if (remote.timetable.length && !publishedRef.current) {
+          if (
+            remote.timetable.length &&
+            !publishedRef.current &&
+            !metaRef.current.personalTimetable
+          ) {
             setTimetable(remote.timetable);
             await db.replaceTimetable(remote.timetable);
           }
@@ -187,6 +196,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     const sync = async () => {
+      // The student saved their own timetable — it wins on this device.
+      if (metaRef.current.personalTimetable) return;
       try {
         const published = await pullPublishedTimetable(scope);
         if (cancelled) return;
@@ -234,7 +245,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       void supabase.removeChannel(channel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, userId, scopeKey, applyPublished]);
+  }, [ready, userId, scopeKey, applyPublished, meta.personalTimetable]);
 
   useEffect(() => {
     if (!userId || !hydrated || !meta.setupComplete) return;
@@ -389,6 +400,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     await db.putMeta(next);
   }, []);
 
+  const savePersonalTimetable = useCallback(
+    async (slots: ClassSlot[]) => {
+      publishedRef.current = false;
+      setTimetable(slots);
+      await db.replaceTimetable(slots);
+      await patchMeta({ personalTimetable: true });
+      if (userId) await replacePrivateTimetable(userId, slots).catch(() => undefined);
+    },
+    [patchMeta, userId],
+  );
+
+  const useClassTimetable = useCallback(async () => {
+    if (userId) await replacePrivateTimetable(userId, []).catch(() => undefined);
+    // Flipping the flag re-runs the published-timetable sync effect.
+    await patchMeta({ personalTimetable: false });
+  }, [patchMeta, userId]);
+
   const completeSetup = useCallback(
     (name: string) => patchMeta({ studentName: name, setupComplete: true }),
     [patchMeta],
@@ -454,6 +482,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       resetSubject,
       removeSubject,
       saveTimetable,
+      savePersonalTimetable,
+      useClassTimetable,
       completeSetup,
       updateMeta,
       exportBackup,
@@ -475,6 +505,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       resetSubject,
       removeSubject,
       saveTimetable,
+      savePersonalTimetable,
+      useClassTimetable,
       completeSetup,
       updateMeta,
       exportBackup,

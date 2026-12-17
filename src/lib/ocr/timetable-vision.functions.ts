@@ -1,5 +1,6 @@
 /**
- * AI vision extraction for class TIMETABLE documents (admin only).
+ * AI vision extraction for class TIMETABLE documents (any signed-in user:
+ * admins publish for a class, students fill their own timetable).
  *
  * This is the ONLY provider-specific module of the timetable OCR pipeline and
  * is completely independent from the attendance OCR. Swapping OpenAI Vision
@@ -144,14 +145,7 @@ function normalizeTime(raw: string): string {
 export const extractTimetableVision = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(validateInput)
-  .handler(async ({ data, context }): Promise<TimetableVisionResult> => {
-    // Admin-only feature: verify the role server-side with the caller's token.
-    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
-      _user_id: context.userId,
-      _role: "admin",
-    });
-    if (roleError || !isAdmin) throw new Response("Forbidden", { status: 403 });
-
+  .handler(async ({ data }): Promise<TimetableVisionResult> => {
     const { generateJson, dataUrlToPart } = await import("./gemini.server");
 
     const raw = await generateJson({

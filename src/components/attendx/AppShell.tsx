@@ -12,7 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { NotificationBell } from "@/components/attendx/NotificationBell";
-import { useWeeklyReminder } from "@/lib/reminders";
+import { useMorningReminder, useWeeklyReminder } from "@/lib/reminders";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -46,8 +46,9 @@ function Brand() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { meta, updateMeta } = useApp();
+  const { meta, timetable, updateMeta } = useApp();
   useWeeklyReminder(meta, updateMeta);
+  useMorningReminder(meta, timetable, updateMeta);
 
   const isActive = (to: string) => (to === "/" ? pathname === "/" : pathname.startsWith(to));
 

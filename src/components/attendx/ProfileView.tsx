@@ -28,7 +28,11 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyRole } from "@/lib/auth.functions";
 import { IMPORTANT_LINKS } from "@/lib/class-store";
-import { DEFAULT_REMINDER_TIME, requestNotificationPermission } from "@/lib/reminders";
+import {
+  DEFAULT_MORNING_TIME,
+  DEFAULT_REMINDER_TIME,
+  requestNotificationPermission,
+} from "@/lib/reminders";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -315,8 +319,57 @@ export function ThemeCard() {
 export function RemindersCard() {
   const { meta, updateMeta } = useApp();
   const enabled = meta.reminderEnabled !== false;
+  const morning = meta.morningReminderEnabled !== false;
   return (
     <GlassCard className="divide-y divide-foreground/5 px-3.5 py-1">
+      <div className="flex items-center justify-between gap-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-medium">Morning classes</p>
+          <p className="text-[11px] text-muted-foreground">
+            A notification with today’s classes every morning
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={morning}
+          aria-label="Morning classes notification"
+          onClick={async () => {
+            const next = !morning;
+            if (next) await requestNotificationPermission();
+            await updateMeta({ morningReminderEnabled: next });
+          }}
+          className={cn(
+            "relative h-6 w-11 shrink-0 rounded-full transition-colors",
+            morning ? "bg-ink" : "bg-secondary",
+          )}
+        >
+          <motion.span
+            layout
+            transition={{ type: "spring", stiffness: 500, damping: 34 }}
+            className={cn(
+              "absolute top-0.5 size-5 rounded-full bg-white shadow-soft",
+              morning ? "left-[22px]" : "left-0.5",
+            )}
+          />
+        </button>
+      </div>
+      {morning ? (
+        <label className="flex items-center justify-between gap-3 py-2.5">
+          <span className="text-[12.5px] font-medium">Morning time</span>
+          <input
+            type="time"
+            value={meta.morningReminderTime || DEFAULT_MORNING_TIME}
+            onChange={(e) =>
+              updateMeta({
+                morningReminderTime: e.target.value || DEFAULT_MORNING_TIME,
+                lastMorningDate: "",
+              })
+            }
+            className="tnum shrink-0 rounded-xl bg-white/80 px-2.5 py-1 text-[12.5px] shadow-soft outline-none"
+          />
+        </label>
+      ) : null}
       <div className="flex items-center justify-between gap-3 py-2.5">
         <div className="min-w-0">
           <p className="text-[12.5px] font-medium">Daily reminder</p>

@@ -141,6 +141,14 @@ export interface AppMeta {
   semesterPromptSnoozedFor?: string;
   /** Set right after a semester change until the fresh ERP upload is done. */
   semesterUploadPending?: boolean;
+  /** True once the student saved their own timetable — it then wins over the class one. */
+  personalTimetable?: boolean;
+  /** Morning "today's classes" notification. */
+  morningReminderEnabled?: boolean;
+  /** 24h "HH:MM" — default 07:00. */
+  morningReminderTime?: string;
+  /** "YYYY-MM-DD" of the last fired morning notification. */
+  lastMorningDate?: string;
   /** Everything in the notification centre older than this is read. */
   notificationsSeenAt?: number;
 }

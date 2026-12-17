@@ -1,5 +1,5 @@
 /**
- * Timetable OCR pipeline (admin only).
+ * Timetable OCR pipeline (admin publishing + student self-service).
  *
  * UI-facing entry point, fully independent from the attendance OCR pipeline.
  * Provider-specific code lives in `./timetable-vision.functions` — this module

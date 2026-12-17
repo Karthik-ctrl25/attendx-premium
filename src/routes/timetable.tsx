@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { GlassCard } from "@/components/attendx/GlassCard";
+import { TimetableEditor } from "@/components/attendx/TimetableEditor";
 import { useApp } from "@/lib/store";
 import { DAYS, DAYS_SHORT } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -25,7 +27,8 @@ export const Route = createFileRoute("/timetable")({
 });
 
 function TimetablePage() {
-  const { timetable } = useApp();
+  const { timetable, meta, savePersonalTimetable, useClassTimetable } = useApp();
+  const [editing, setEditing] = useState(false);
   const today = new Date().getDay();
   const [view, setView] = useState<"today" | "week">("today");
   const [day, setDay] = useState(today);
@@ -34,6 +37,18 @@ function TimetablePage() {
   const slots = timetable
     .filter((s) => s.day === active)
     .sort((a, b) => a.start.localeCompare(b.start));
+
+  if (editing) {
+    return (
+      <TimetableEditor
+        initial={timetable}
+        hasPersonal={!!meta.personalTimetable}
+        onSave={savePersonalTimetable}
+        onUseClass={useClassTimetable}
+        onClose={() => setEditing(false)}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -44,6 +59,14 @@ function TimetablePage() {
             {timetable.length} classes across the week
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="glass flex items-center gap-1.5 rounded-2xl px-4 py-2 text-sm font-medium"
+        >
+          <Pencil className="size-3.5" /> Edit
+        </button>
         <div className="glass flex rounded-2xl p-1">
           {(["today", "week"] as const).map((v) => (
             <button
@@ -57,6 +80,7 @@ function TimetablePage() {
               {v}
             </button>
           ))}
+        </div>
         </div>
       </header>
 
@@ -110,7 +134,7 @@ function TimetablePage() {
         <GlassCard className="p-10 text-center">
           <p className="font-display text-lg font-semibold">Nothing scheduled</p>
           <p className="mt-2 text-sm text-muted-foreground">
-            Your timetable loads automatically from your department, semester and section.
+            New semester? Tap Edit to add your timetable from a photo.
           </p>
         </GlassCard>
       )}
